@@ -1,0 +1,143 @@
+.tomofont-panel{width:320px;max-width:calc(100vw - 32px);padding:16px;box-sizing:border-box}
+.tomofont-heading{display:flex;align-items:center;justify-content:space-between;font-weight:700;margin-bottom:12px}
+/* Drag only the title bar. Buttons and form controls retain their own events.
+   The Popover stays at Gutenberg's normal initial position until dragged. */
+.tomofont-drag-handle{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+.tomofont-drag-handle:active{cursor:grabbing}
+.tomofont-drag-handle .components-button{cursor:pointer;touch-action:auto}
+
+.tomofont-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.tomofont-panel .components-base-control{margin-bottom:12px}
+.tomofont-warning{margin:0 0 10px;color:#985b13;font-size:12px}
+.tomofont-note{font-size:11px;color:#666;margin:10px 0 0}
+
+.tomofont-popover .components-select-control__input{max-width:100%}
+
+.tomofont-family-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.tomofont-family-label{font-size:11px;font-weight:500;text-transform:uppercase}
+/* Bare star: no boxed button; preserve keyboard focus visibility. */
+.tomofont-star-filter.components-button{
+  min-width:30px!important;width:30px;height:30px;
+  padding:0!important;margin:0!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:#777!important;font-size:25px!important;line-height:1!important;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.tomofont-star-filter.components-button.is-active{color:#8246d9!important}
+.tomofont-star-filter.components-button:hover{color:#8246d9!important;background:transparent!important;box-shadow:none!important}
+.tomofont-star-filter.components-button:focus-visible{outline:2px solid #8246d9!important;outline-offset:2px}
+
+
+/* The compact editor popup has a single scrolling surface. Keep lower controls,
+   especially saved designs and notices, INSIDE the visible WordPress popover. */
+.tomofont-popover:not(:has(.tomofont-pro-search)) {
+  max-width:calc(100dvw - 16px);
+  max-height:calc(100dvh - 16px);
+}
+.tomofont-popover:not(:has(.tomofont-pro-search)) .components-popover__content {
+  box-sizing:border-box;
+  width:auto;
+  height:auto;
+  max-width:100%;
+  max-height:min(94dvh,calc(100dvh - 20px),736px);
+  overflow:hidden;
+}
+.tomofont-popover:not(:has(.tomofont-pro-search)) .tomofont-panel {
+  box-sizing:border-box;
+  width:min(320px,calc(100dvw - 24px));
+  max-width:100%;
+  /* Shrink-wrap its controls by default. The visual font list is rendered
+     inside the panel only while expanded, so opening it naturally grows this
+     popover, and closing it naturally returns to the compact size. Keep one
+     outer scrolling surface when the contents exceed the viewport. */
+  height:auto;
+  min-height:0;
+  max-height:min(700px,90dvh,calc(100dvh - 32px));
+  padding-bottom:18px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.tomofont-popover:not(:has(.tomofont-pro-search)) .tomofont-grid > * {min-width:0;}
+.tomofont-popover:not(:has(.tomofont-pro-search)) .tomofont-panel > .tomofont-note:last-child {padding-bottom:2px;}
+
+/* Photoshop-style scrollable font selector, without page-switching buttons. */
+.tomofont-visual-picker{width:100%;min-width:0;margin:0 0 12px}
+.tomofont-popover .tomofont-visual-picker-toggle.components-button{
+  width:100%;min-height:40px;height:auto;padding:7px 12px;box-sizing:border-box;
+  display:flex;gap:8px;align-items:center;justify-content:space-between;
+  border:1px solid #8c8f94;border-radius:2px;background:#fff;color:#1e1e1e;
+  box-shadow:none;text-align:left;font-size:15px;line-height:1.4;
+}
+.tomofont-picker-selected-text{display:block;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tomofont-picker-chevron{flex:none;font-family:Arial,sans-serif;font-size:14px;color:#555}
+.tomofont-visual-picker-body{padding:8px 0 2px;min-width:0}
+.tomofont-visual-picker-body .components-base-control{margin-bottom:8px}
+.tomofont-picker-results{
+  display:block;min-width:0;
+  max-height:min(260px,38dvh);overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;scrollbar-gutter:stable;
+  border:1px solid #dcdcde;border-radius:3px
+}
+.tomofont-picker-results:focus-visible{outline:2px solid #3858e9;outline-offset:1px}
+.tomofont-popover .tomofont-picker-option.components-button{
+  display:flex;align-items:flex-start;gap:7px;padding:9px 10px;
+  width:100%;height:auto!important;min-height:72px;min-width:0;box-sizing:border-box;
+  flex:0 0 auto; /* Let a font's descenders and two-line preview fit naturally. */
+  background:#fff;border-bottom:1px solid #ededed;box-shadow:none;
+  border-radius:0;text-align:left;color:#1e1e1e;white-space:normal;
+}
+.tomofont-popover .tomofont-picker-option.components-button:last-child{border-bottom:0}
+.tomofont-popover .tomofont-picker-option.components-button:hover{background:#f5f7ff}
+.tomofont-popover .tomofont-picker-option.components-button.is-selected{background:#eff3ff;box-shadow:inset 3px 0 #3858e9}
+.tomofont-picker-star{flex:none;font:18px/1.2 Arial,sans-serif;color:#8246d9}
+.tomofont-picker-option-content{display:flex;flex-direction:column;min-width:0;flex:1;gap:4px;overflow:visible}
+.tomofont-picker-option-name{display:block;font-size:17px;line-height:1.5;overflow-wrap:anywhere}
+.tomofont-picker-option-sample{
+  display:-webkit-box;min-width:0;max-width:100%;padding:1px 0 2px;
+  font-size:14px;line-height:1.6;overflow-wrap:anywhere;white-space:normal;
+  -webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+.tomofont-picker-empty{margin:10px;font-size:12px;color:#646970}
+
+
+/* The active font is visibly indicated even before the user tries another. */
+.tomofont-picker-check{flex:none;align-self:flex-start;color:#2271b1;font:700 17px/1.5 Arial,sans-serif}
+
+.tomofont-reset-controls{display:flex;flex-direction:column;gap:7px;min-width:0;}
+.tomofont-reset-controls > .components-button{
+  width:100%;height:auto;min-height:34px;justify-content:center;
+  text-align:center;white-space:normal;overflow-wrap:anywhere;
+}
+
+.tomofont-mode-label{margin:-7px 0 11px;font-size:11px;line-height:1.5;color:#646970;}
+
+
+/* Keep the TOMOFONT A control at the end of Gutenberg's toolbar group.
+   The editor itself can move or collapse the whole toolbar responsively. */
+.block-editor-block-toolbar .tomofont-toolbar-group,
+.block-editor-block-toolbar__block-controls .tomofont-toolbar-group {
+  order: 9999;
+}
+
+
+/* Change only the block's explicitly configured properties. */
+/* The editable RichText node can be the block root (paragraph/heading),
+   not only a descendant (button/list). Keep font changes within this block. */
+.tomofont-block-editor.tomofont-has-family,
+.tomofont-block-editor.tomofont-has-family .block-editor-rich-text__editable,
+.tomofont-block-editor.tomofont-has-family .wp-block-button__link {
+  font-family: var(--tomofont-block-family) !important;
+}
+.tomofont-block-editor.tomofont-has-size,
+.tomofont-block-editor.tomofont-has-size .block-editor-rich-text__editable,
+.tomofont-block-editor.tomofont-has-size .wp-block-button__link {
+  font-size: var(--tomofont-block-size) !important;
+}
+.tomofont-block-editor.tomofont-has-weight,
+.tomofont-block-editor.tomofont-has-weight .block-editor-rich-text__editable,
+.tomofont-block-editor.tomofont-has-weight .wp-block-button__link {
+  font-weight: var(--tomofont-block-weight) !important;
+}

@@ -1,0 +1,6 @@
+/* Core Button uses an inner anchor; inherit the outer block's saved baseline. */
+.tomofont-block.wp-block-button > .wp-block-button__link {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}

@@ -1,0 +1,80 @@
+
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: TOMOFONT 1.2.27\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-11-26 03:20+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+msgid "☆ indicates a font added to WordPress."
+msgstr ""
+
+msgid "Fonts added to WordPress appear after reloading the editor."
+msgstr ""
+
+msgid "Show added fonts only"
+msgstr ""
+
+msgid "No fonts have been added."
+msgstr ""
+
+msgid "No change"
+msgstr ""
+
+msgid "Select some text first."
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Font Family"
+msgstr ""
+
+msgid "Font Size (px)"
+msgstr ""
+
+msgid "Font Weight"
+msgstr ""
+
+msgid "Clear TOMOFONT formatting"
+msgstr ""
+
+msgid "Meiryo (device-dependent)"
+msgstr ""
+
+msgid "Yu Gothic (device-dependent)"
+msgstr ""
+
+msgid "Yu Mincho (device-dependent)"
+msgstr ""
+
+msgid "Hiragino Kaku Gothic (device-dependent)"
+msgstr ""
+
+msgid "Hiragino Mincho (device-dependent)"
+msgstr ""
+
+msgid "Yu Kyokasho (device-dependent)"
+msgstr ""
+
+msgid "HG Gyosho (device-dependent)"
+msgstr ""
+
+msgid ""
+"TOMOFONT adds inline font family, size, and weight controls to the block "
+"editor."
+msgstr ""
+
+msgid "Cancel font preview (Esc)"
+msgstr ""
+
+msgid "Restore original font"
+msgstr ""
+
