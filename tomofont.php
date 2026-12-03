@@ -2,7 +2,7 @@
 /**
  * Plugin Name: TOMOFONT
  * Description: Font family, size and weight controls for selected text and whole text blocks in the WordPress block editor.
- * Version: 1.2.27
+ * Version: 1.2.28
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * License: GPL-2.0-or-later
@@ -11,17 +11,17 @@
  * Domain Path: /languages
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
-if ( ! defined( 'TOMOFONT_FREE_VERSION' ) ) { define( 'TOMOFONT_FREE_VERSION', '1.2.27' ); }
+if ( ! defined( 'TOMOFONT_FREE_VERSION' ) ) { define( 'TOMOFONT_FREE_VERSION', '1.2.28' ); }
 
 add_action( 'enqueue_block_editor_assets', function () {
     wp_enqueue_script(
         'tomofont-editor',
         plugins_url( 'assets/editor.js', __FILE__ ),
         array( 'wp-element', 'wp-rich-text', 'wp-block-editor', 'wp-blocks', 'wp-components', 'wp-data', 'wp-hooks' ),
-        TOMOFONT_FREE_VERSION,
+        '1.2.28-beta8',
         true
     );
-    wp_enqueue_style( 'tomofont-editor', plugins_url( 'assets/editor.css', __FILE__ ), array(), TOMOFONT_FREE_VERSION );
+    wp_enqueue_style( 'tomofont-editor', plugins_url( 'assets/editor.css', __FILE__ ), array(), '1.2.28-beta8' );
 } );
 
 
@@ -396,7 +396,7 @@ add_action( 'enqueue_block_editor_assets', function () {
             }
         }
     }
-    wp_add_inline_script( 'tomofont-editor', 'window.TOMOFONT_DATA=' . wp_json_encode( array( 'google' => tomofont_font_list(), 'japanese' => tomofont_japanese_font_list(), 'japaneseLabels' => tomofont_japanese_labels(), 'installed' => $list, 'labels' => $labels, 'systemFontLabels' => $system_labels, 'previewLocale' => get_user_locale(), 'showJapaneseNames' => 0 === strpos( get_user_locale(), 'ja' ) ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
+    wp_add_inline_script( 'tomofont-editor', 'window.TOMOFONT_DATA=' . wp_json_encode( array( 'google' => tomofont_font_list(), 'japanese' => tomofont_japanese_font_list(), 'japaneseLabels' => tomofont_japanese_labels(), 'installed' => $list, 'labels' => $labels, 'systemFontLabels' => $system_labels, 'showJapaneseNames' => 0 === strpos( get_user_locale(), 'ja' ) ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
     $css = tomofont_font_face_css( $installed );
     if ( $css ) { wp_add_inline_style( 'tomofont-editor', $css ); }
 }, 20 );

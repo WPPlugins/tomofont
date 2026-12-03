@@ -77,34 +77,44 @@
 .tomofont-visual-picker-body .components-base-control{margin-bottom:8px}
 .tomofont-picker-results{
   display:block;min-width:0;
-  max-height:min(260px,38dvh);overflow-y:auto;overflow-x:hidden;
+  max-height:min(292px,40dvh);overflow-y:auto;overflow-x:hidden;
   overscroll-behavior:contain;scrollbar-gutter:stable;
   border:1px solid #dcdcde;border-radius:3px
 }
 .tomofont-picker-results:focus-visible{outline:2px solid #3858e9;outline-offset:1px}
 .tomofont-popover .tomofont-picker-option.components-button{
-  display:flex;align-items:flex-start;gap:7px;padding:9px 10px;
-  width:100%;height:auto!important;min-height:72px;min-width:0;box-sizing:border-box;
-  flex:0 0 auto; /* Let a font's descenders and two-line preview fit naturally. */
+  display:flex;align-items:center;gap:7px;padding:7px 10px;
+  width:100%;height:auto!important;min-height:41px;min-width:0;box-sizing:border-box;
+  flex:0 0 auto; /* Font names remain legible while more families fit in view. */
   background:#fff;border-bottom:1px solid #ededed;box-shadow:none;
   border-radius:0;text-align:left;color:#1e1e1e;white-space:normal;
 }
 .tomofont-popover .tomofont-picker-option.components-button:last-child{border-bottom:0}
-.tomofont-popover .tomofont-picker-option.components-button:hover{background:#f5f7ff}
-.tomofont-popover .tomofont-picker-option.components-button.is-selected{background:#eff3ff;box-shadow:inset 3px 0 #3858e9}
-.tomofont-picker-star{flex:none;font:18px/1.2 Arial,sans-serif;color:#8246d9}
-.tomofont-picker-option-content{display:flex;flex-direction:column;min-width:0;flex:1;gap:4px;overflow:visible}
-.tomofont-picker-option-name{display:block;font-size:17px;line-height:1.5;overflow-wrap:anywhere}
-.tomofont-picker-option-sample{
-  display:-webkit-box;min-width:0;max-width:100%;padding:1px 0 2px;
-  font-size:14px;line-height:1.6;overflow-wrap:anywhere;white-space:normal;
-  -webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+/* Keep only the committed font blue. Hover/focus must not resemble a second selection. */
+.tomofont-popover .tomofont-picker-option.components-button:not(.is-selected):hover,
+.tomofont-popover .tomofont-picker-option.components-button:not(.is-selected):focus {
+  background:#f6f7f7!important;
+  color:#1e1e1e!important;
+  box-shadow:none!important;
 }
+.tomofont-popover .tomofont-picker-option.components-button:not(.is-selected):focus-visible {
+  outline:2px solid #8c8f94;
+  outline-offset:-2px;
+}
+.tomofont-popover .tomofont-picker-option.components-button.is-selected,
+.tomofont-popover .tomofont-picker-option.components-button.is-selected:hover,
+.tomofont-popover .tomofont-picker-option.components-button.is-selected:focus {
+  background:#eff3ff!important;
+  color:#1e1e1e!important;
+  box-shadow:inset 3px 0 #3858e9!important;
+}
+.tomofont-picker-star{flex:none;font:18px/1.2 Arial,sans-serif;color:#8246d9}
+.tomofont-picker-option-name{display:block;flex:1;min-width:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
 .tomofont-picker-empty{margin:10px;font-size:12px;color:#646970}
 
 
 /* The active font is visibly indicated even before the user tries another. */
-.tomofont-picker-check{flex:none;align-self:flex-start;color:#2271b1;font:700 17px/1.5 Arial,sans-serif}
+.tomofont-picker-check{flex:none;align-self:center;color:#2271b1;font:700 17px/1.5 Arial,sans-serif}
 
 .tomofont-reset-controls{display:flex;flex-direction:column;gap:7px;min-width:0;}
 .tomofont-reset-controls > .components-button{
@@ -141,3 +151,10 @@
 .tomofont-block-editor.tomofont-has-weight .wp-block-button__link {
   font-weight: var(--tomofont-block-weight) !important;
 }
+
+/* Lightweight availability note for officially confirmed single-weight fonts. */
+.tomofont-weight-note { margin: -2px 0 8px; color: #646970; font-size: 11px; line-height: 1.45; }
+
+/* Keep the compact native weight selector in the two-column grid. */
+.tomofont-weight-select { width:100%; min-width:0; }
+.tomofont-weight-select .components-base-control { min-width:0; }

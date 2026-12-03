@@ -190,6 +190,28 @@
     }));
   }
 
+  // Anchor an opened TOMOFONT panel immediately below the A button the
+  // user actually clicked, rather than beside the text block. A frozen virtual
+  // element prevents toolbar reflows during font previews from moving the panel.
+  // Gutenberg supports this virtual-element form of Popover.anchor.
+  function toolbarPopoverAnchor(event) {
+    var button = event && event.currentTarget;
+    if (button && button.closest && !button.classList.contains('tomofont-toggle-button')) {
+      button = button.closest('.tomofont-toggle-button') || button;
+    }
+    if (!button || !button.ownerDocument || !button.getBoundingClientRect) return null;
+    var rect = button.getBoundingClientRect();
+    if (!rect || !Number.isFinite(rect.left) || !Number.isFinite(rect.top) ||
+        !Number.isFinite(rect.right) || !Number.isFinite(rect.bottom) ||
+        !(rect.width > 0) || !(rect.height > 0)) return null;
+    var stable = {
+      top: rect.top, left: rect.left, right: rect.right, bottom: rect.bottom,
+      x: rect.left, y: rect.top, width: rect.width, height: rect.height
+    };
+    return { ownerDocument: button.ownerDocument,
+      getBoundingClientRect: function () { return stable; } };
+  }
+
   // Use one official BlockControls slot for BOTH text and whole-block modes.
   // The 'other' group sits at the same end of the block toolbar, independent
   // of how each block arranges Bold/Italic/alignment controls in 'inline'.
@@ -199,7 +221,7 @@
         h(ToolbarButton, {
           icon: 'editor-textcolor', label: props.label || 'TOMOFONT',
           className: 'tomofont-toggle-button',
-          onClick: props.onClick, isPressed: !!props.isPressed
+          onClick: function (event) { props.onClick(event); }, isPressed: !!props.isPressed
         })
       )
     );
@@ -254,31 +276,6 @@
   var labels = data.labels || {};
   var systemFontLabels = data.systemFontLabels || {};
   var showJapaneseNames = !!data.showJapaneseNames;
-  function previewSampleForLocale(locale) {
-    var normalized = String(locale || 'en_US').replace(/_/g, '-').toLowerCase();
-    var language = normalized.split('-')[0];
-    if (language === 'zh') {
-      return /^(zh-tw|zh-hk|zh-mo)/.test(normalized) ? 'Aa 繁體中文 漢字 123' : 'Aa 简体中文 汉字 123';
-    }
-    var samples = {
-      ja: 'Aa あいうえお 漢字 123', en: 'Aa Bb Cc 123',
-      fr: 'Aa Àà Éé Çç 123', de: 'Aa Ää Öö Üü ß 123',
-      ko: 'Aa 가나다라마 123', es: 'Aa Áá Ññ Üü 123',
-      pt: 'Aa Ãã Çç Éé 123', it: 'Aa Àà Èè Ìì 123',
-      nl: 'Aa Éé Ëë Ĳĳ 123', pl: 'Aa Ąą Łł Żż 123',
-      cs: 'Aa Čč Řř Žž 123', sk: 'Aa Čč Ľľ Šš 123',
-      tr: 'Aa Çç Ğğ Şş 123', sv: 'Aa Åå Ää Öö 123',
-      da: 'Aa Ææ Øø Åå 123', no: 'Aa Ææ Øø Åå 123',
-      fi: 'Aa Ää Öö Åå 123', ru: 'Aa АБВ абв 123',
-      uk: 'Aa Її Єє Ґґ 123', el: 'Aa ΑΒΓ αβγ 123',
-      he: 'Aa אבגדה 123', ar: 'Aa أبجد هوز 123',
-      hi: 'Aa नमस्ते 123', th: 'Aa ภาษาไทย 123',
-      vi: 'Aa Ăă Đđ Ơơ 123', id: 'Aa Bb Cc 123',
-      ms: 'Aa Bb Cc 123'
-    };
-    return samples[language] || samples.en;
-  }
-  var fontPreviewFallback = previewSampleForLocale(data.previewLocale);
   var addedFontNote = labels.addedFontNote || '☆ indicates a font added to WordPress.';
   var libraryNote = labels.libraryNote || 'Fonts added to WordPress appear after reloading the editor.';
   var google = fontNames;
@@ -343,33 +340,97 @@
   }
   var allOptions = allFontOptions();
   var addedOptions = addedOnlyOptions();
-  // Only verified fixed-weight families are restricted; other Google Fonts
-  // retain the normal selector until exact supported-weight metadata is known.
-  var verifiedSingleWeight = [
+  // Weight availability is *not* inferred from visual appearance: browsers can
+  // synthesize bold or substitute a nearby face. Restrict the dropdown only
+  // for Google Fonts families with inspected official METADATA.pb records.
+  // The table is local: changing fonts causes no metadata HTTP requests.
+  // Google Fonts published metadata: github.com/google/fonts/{ofl,apache}/<family>/METADATA.pb
+  var knownGoogleWeightMap = Object.create(null);
+  function addKnownGoogleWeights(families, weights) {
+    families.forEach(function (family) {
+      knownGoogleWeightMap[family] = weights.map(String);
+    });
+  }
+  addKnownGoogleWeights([
     'Alfa Slab One', 'Anton', 'Bebas Neue', 'Pacifico', 'Monoton',
-    'Press Start 2P', 'Abril Fatface', 'Great Vibes', 'Righteous'
-  ];
-  var weightOptionsDefault = [{ label: (window.TOMOFONT_DATA && window.TOMOFONT_DATA.showJapaneseNames) ? 'そのまま' : 'Keep current', value: '' }]
-    .concat([100, 200, 300, 400, 500, 600, 700, 800, 900].map(function (v) {
-      return { label: String(v), value: String(v) };
-    }));
+    'Press Start 2P', 'Abril Fatface', 'Great Vibes', 'Righteous',
+    'Bungee', 'Bungee Shade', 'Bungee Inline', 'Bungee Outline',
+    'Black Ops One', 'Titan One', 'Lilita One', 'Rubik Mono One',
+    'Gravitas One', 'Lobster', 'Staatliches',
+    'Dela Gothic One', 'RocknRoll One', 'Train One'
+  ], [400]);
+  addKnownGoogleWeights(['Roboto', 'Noto Sans JP'], [100, 200, 300, 400, 500, 600, 700, 800, 900]);
+  addKnownGoogleWeights(['Noto Serif JP'], [200, 300, 400, 500, 600, 700, 800, 900]);
+  addKnownGoogleWeights(['Josefin Sans'], [100, 200, 300, 400, 500, 600, 700]);
+  addKnownGoogleWeights(['Cabin'], [400, 500, 600, 700]);
+  addKnownGoogleWeights(['Zen Maru Gothic', 'Zen Kaku Gothic New'], [300, 400, 500, 700, 900]);
+  addKnownGoogleWeights(['Zen Old Mincho'], [400, 500, 600, 700, 900]);
+  addKnownGoogleWeights(['Shippori Mincho'], [400, 500, 600, 700, 800]);
+  addKnownGoogleWeights(['Kiwi Maru'], [300, 400, 500]);
+  addKnownGoogleWeights(['Klee One'], [400, 600]);
+  addKnownGoogleWeights(['IBM Plex Sans JP'], [100, 200, 300, 400, 500, 600, 700]);
+
+  var allWeightValues = [100, 200, 300, 400, 500, 600, 700, 800, 900].map(String);
+  var weightOptionsDefault = [{ label: showJapaneseNames ? 'そのまま' : 'Keep current', value: '' }]
+    .concat(allWeightValues.map(function (value) { return { label: value, value: value }; }));
+  // Locally registered WordPress fonts may use their own weight range even
+  // when a preset has the same name; installed faces take precedence.
   var installedWeightMap = Object.create(null);
+  function validWeights(values) {
+    if (!Array.isArray(values) || !values.length) return null;
+    var valuesSet = Object.create(null);
+    values.forEach(function (value) {
+      var str = String(value);
+      if (allWeightValues.indexOf(str) !== -1) valuesSet[str] = true;
+    });
+    var result = allWeightValues.filter(function (value) { return !!valuesSet[value]; });
+    return result.length ? result : null;
+  }
   installedFonts.forEach(function (font) {
-    if (font && typeof font.name === 'string' && Array.isArray(font.weights) && font.weights.length) {
-      installedWeightMap[font.name] = font.weights.map(String);
+    if (font && typeof font.name === 'string') {
+      var weights = validWeights(font.weights);
+      if (weights) installedWeightMap[font.name] = weights;
     }
   });
   function weightsFor(family) {
     if (Object.prototype.hasOwnProperty.call(installedWeightMap, family)) return installedWeightMap[family];
-    if (verifiedSingleWeight.indexOf(family) !== -1) return ['400'];
-    return null;
+    if (Object.prototype.hasOwnProperty.call(knownGoogleWeightMap, family)) return knownGoogleWeightMap[family];
+    return null;  // Unknown system/Google font: never pretend it is unsupported.
   }
-  function weightOptionsFor(family) {
+  function nearestAvailableWeight(family, currentWeight) {
+    var weights = weightsFor(family);
+    if (!weights || !currentWeight || weights.indexOf(String(currentWeight)) !== -1) return currentWeight;
+    var desired = Number(currentWeight);
+    if (!Number.isFinite(desired)) return currentWeight;
+    return weights.reduce(function (best, candidate) {
+      var delta = Math.abs(Number(candidate) - desired);
+      var bestDelta = Math.abs(Number(best) - desired);
+      // On a tie, prefer the closer-to-normal face, then the smaller weight.
+      return (delta < bestDelta || (delta === bestDelta &&
+        (Math.abs(Number(candidate) - 400) < Math.abs(Number(best) - 400) ||
+        (Math.abs(Number(candidate) - 400) === Math.abs(Number(best) - 400) && Number(candidate) < Number(best)))))
+        ? candidate : best;
+    }, weights[0]);
+  }
+  function weightOptionsFor(family, selectedWeight) {
     var weights = weightsFor(family);
     if (!weights) return weightOptionsDefault;
-    return [weightOptionsDefault[0]].concat(weights.map(function (value) {
+    var options = [weightOptionsDefault[0]].concat(weights.map(function (value) {
       return { label: value, value: value };
     }));
+    // Preserve a previously saved nonmatching value in the editor until the
+    // user deliberately changes it; do not silently alter existing content.
+    var current = String(selectedWeight || '');
+    if (current && allWeightValues.indexOf(current) !== -1 && weights.indexOf(current) === -1) {
+      options.push({ label: current + (showJapaneseNames ? '（既存の設定）' : ' (saved value)'), value: current });
+    }
+    return options;
+  }
+  function weightAvailabilityHint(family) {
+    var known = weightsFor(family);
+    if (!known || known.length !== 1) return null;
+    return showJapaneseNames ? 'このフォントの対応ウェイトは' + known[0] + 'のみです。' :
+      'This font supports weight ' + known[0] + ' only.';
   }
   var googleFontSet = Object.create(null);
   google.forEach(function (family) { googleFontSet[family] = true; });
@@ -735,42 +796,19 @@
     }
     return selectionPopoverAnchor(contentRef, fallback);
   }
-  function choosePopoverPlacement(anchor) {
-    if (!anchor) return 'bottom-start';
-    var rect = anchor.getBoundingClientRect();
-    var view = anchor.ownerDocument && anchor.ownerDocument.defaultView;
-    if (!view) return 'bottom-start';
-    // Prefer the whitespace OUTSIDE the current text block, so the entire
-    // sentence can be judged while adjusting only the selected characters.
-    // Include some room for the frame and translated panel contents.
-    var gap = 16, panelWidth = 344, panelHeight = 380;
-    var freeRight = view.innerWidth - rect.right;
-    var freeLeft = rect.left;
-    var freeBelow = view.innerHeight - rect.bottom;
-    var freeAbove = rect.top;
-    if (freeRight >= panelWidth + gap) return 'right-start';
-    if (freeLeft >= panelWidth + gap) return 'left-start';
-    if (freeAbove >= panelHeight + gap) return 'top-start';
-    if (freeBelow >= panelHeight + gap) return 'bottom-start';
-    // In narrow viewports, pick the side with most room and let Popover's
-    // shift middleware keep the panel within the visible browser viewport.
-    var sides = [
-      ['right-start', freeRight], ['left-start', freeLeft],
-      ['top-start', freeAbove], ['bottom-start', freeBelow]
-    ];
-    sides.sort(function (a, b) { return b[1] - a[1]; });
-    return sides[0][0];
-  }
   // Minimal public bridge for the separately distributed PRO add-on.
   // When PRO is inactive, FREE follows the exact same rendering path.
   window.TOMOFONT_BRIDGE = {
-    version: '1.2.27',
+    version: '1.2.28',
     registerInstalledFont: function (font) {
       if (!font || typeof font.name !== 'string' || !font.name || typeof font.css !== 'string') return;
       var name = font.name;
       cssNames[name] = font.css;
       installedFonts.push(font);
-      if (Array.isArray(font.weights) && font.weights.length) installedWeightMap[name] = font.weights.map(String);
+      if (Array.isArray(font.weights) && font.weights.length) {
+        var validatedWeights = validWeights(font.weights);
+        if (validatedWeights) installedWeightMap[name] = validatedWeights;
+      }
       builtInEnglish = builtInEnglish.filter(function (item) { return item.value !== name; });
       builtInJapanese = builtInJapanese.filter(function (item) { return item.value !== name; });
       if (!addedFonts.some(function (item) { return item.value === name; })) {
@@ -801,22 +839,8 @@
       }
     }
   };
-  // Two previews work together: each candidate shows the actual selected
-  // Gutenberg text in its own font, and ArrowUp/Down updates the selected text
-  // in the editing canvas itself. No additional edit or preview mode is needed.
-  // Keep the captured selection stable while the popover owns keyboard focus.
-  function selectedPreviewText(value) {
-    if (!hasSelection(value)) return '';
-    // WordPress rich-text selection offsets are UTF-16 indices, so slice first.
-    // Collapse line breaks and tabs to spaces for compact font-list rows.
-    // Avoid copying an entire article just to draw a 40-character preview.
-    var end = Math.min(value.end, value.start + 256);
-    var text = value.text.slice(value.start, end).replace(/\s+/g, ' ').trim();
-    if (!text) return '';
-    // Bound the display length without splitting a surrogate pair (emoji etc.).
-    var characters = Array.from(text);
-    return characters.length > 40 || end < value.end ? characters.slice(0, 40).join('') + '…' : text;
-  }
+  // Font family names are displayed in their respective fonts. The actual
+  // Gutenberg text remains the live preview when users navigate Up/Down.
   function fontPickerFamilyCss(family) {
     if (!family) return '';
     if (cssNames[family]) return cssNames[family];
@@ -927,6 +951,11 @@
     // Keep navigation position across rapid key repeats before React commits
     // the newly applied RichText format and updates props.family.
     var navigationRef = useRef(null);
+    // Preserve the most recently chosen family across React state renders and
+    // across a search-filtered list collapsing back to all fonts.
+    var chosenFamilyRef = useRef(null);
+    var toggleRef = useRef(null);
+    var pickerRootRef = useRef(null);
     var batchSize = 24;
     var selected = props.options.find(function (item) { return item.value === props.family; });
     var label = selected ? selected.label : (props.family || (showJapaneseNames ? 'フォントを選択' : 'Choose a font'));
@@ -936,8 +965,8 @@
         String(item.value).toLocaleLowerCase().indexOf(search) !== -1;
     });
     var visible = matching.slice(0, visibleLimit);
-    function resetResults() {
-      navigationRef.current = null;
+    function resetResults(keepNavigation) {
+      if (!keepNavigation) navigationRef.current = null;
       initialJumpRef.current = null;
       setVisibleLimit(batchSize);
       if (resultsRef.current) resultsRef.current.scrollTop = 0;
@@ -950,7 +979,7 @@
       list.querySelectorAll('[data-tomofont-font-index]').forEach(function (row) {
         if (!row.getBoundingClientRect) return;
         var rect = row.getBoundingClientRect();
-        if (rect.bottom < listRect.top - 170 || rect.top > listRect.bottom + 170) return;
+        if (rect.bottom < listRect.top - 56 || rect.top > listRect.bottom + 56) return;
         var index = Number(row.getAttribute('data-tomofont-font-index'));
         var item = matching[index];
         if (item && item.value && googleFontSet[item.value] && !cssNames[item.value]) {
@@ -995,6 +1024,7 @@
     }, [pickerOpen, props.family, query, visibleLimit]);
     function openPicker() {
       if (props.onPreviewStart) props.onPreviewStart();
+      chosenFamilyRef.current = props.family;
       var selectedIndex = matching.findIndex(function (item) { return item.value === props.family; });
       initialJumpRef.current = selectedIndex >= 0 ? selectedIndex : null;
       if (selectedIndex >= visibleLimit) {
@@ -1002,48 +1032,82 @@
       }
       setPickerOpen(true);
     }
+    function focusFontButton() {
+      // A clicked option disappears when its list closes. Without restoring
+      // focus to the persistent font button, subsequent arrows go to the page.
+      var button = toggleRef.current || (pickerRootRef.current &&
+        pickerRootRef.current.querySelector('.tomofont-visual-picker-toggle'));
+      if (!button || !button.focus) return;
+      try { button.focus({ preventScroll: true }); }
+      catch (e) { button.focus(); }
+    }
     function commitPicker() {
       if (props.onPreviewCommit) props.onPreviewCommit();
+      // The visible list may be filtered. Once it closes, navigate from the
+      // selected family in the FULL catalog, not its index in filtered results.
+      var committedFamily = chosenFamilyRef.current === null ? props.family : chosenFamilyRef.current;
+      navigationRef.current = props.options.findIndex(function (item) { return item.value === committedFamily; });
       setPickerOpen(false);
       setQuery('');
-      resetResults();
+      resetResults(true);
+      focusFontButton();
     }
     function cancelPicker() {
       if (props.onPreviewCancel) props.onPreviewCancel();
+      chosenFamilyRef.current = null;
       setPickerOpen(false);
       setQuery('');
       resetResults();
+      focusFontButton();
     }
-    function choose(item, keepOpen) {
-      if (!pickerOpen && props.onPreviewStart) props.onPreviewStart();
+    function choose(item, previewOnly) {
       var result = props.onChange(item.value);
       if (result === false) return false;
-      if (!keepOpen) commitPicker();
+      chosenFamilyRef.current = item.value;
+      if (!previewOnly) {
+        // Clicking (or pressing Enter on) an option confirms that font, but
+        // deliberately leaves the list expanded. Only the user closes it via
+        // the family toggle / explicit keyboard dismissal.
+        navigationRef.current = matching.findIndex(function (f) { return f.value === item.value; });
+        if (props.onPreviewCommit) props.onPreviewCommit();
+      }
       return true;
     }
     function navigate(direction) {
-      if (!matching.length) return;
+      // While expanded, search results form the navigation set. Once closed,
+      // navigate the entire enabled font set WITHOUT reopening the list.
+      var candidates = pickerOpen ? matching : props.options;
+      if (!candidates.length) return;
       var index = navigationRef.current;
-      if (index === null || index < 0 || index >= matching.length) {
-        index = matching.findIndex(function (item) { return item.value === props.family; });
+      if (index === null || index < 0 || index >= candidates.length) {
+        index = candidates.findIndex(function (item) { return item.value === props.family; });
       }
-      // ArrowDown on a fresh list starts at the first font; ArrowUp starts
-      // at the last. Stop at the ends rather than unexpectedly wrapping.
-      var nextIndex = index < 0 ? (direction > 0 ? 0 : matching.length - 1) :
-        Math.max(0, Math.min(matching.length - 1, index + direction));
-      var item = matching[nextIndex];
+      // Stop at the ends rather than wrapping unexpectedly.
+      var nextIndex = index < 0 ? (direction > 0 ? 0 : candidates.length - 1) :
+        Math.max(0, Math.min(candidates.length - 1, index + direction));
+      var item = candidates[nextIndex];
       if (!item) return;
-      // The newly selected family may not yet be included in the lazy list.
-      if (nextIndex >= visibleLimit) {
-        setVisibleLimit(Math.min(matching.length, Math.ceil((nextIndex + 1) / batchSize) * batchSize));
+      if (pickerOpen) {
+        // A click commits its font but keeps the list open. Start a new
+        // cancelable preview snapshot on the next arrow after that click.
+        if (props.onPreviewStart) props.onPreviewStart();
+        if (nextIndex >= visibleLimit) {
+          setVisibleLimit(Math.min(candidates.length, Math.ceil((nextIndex + 1) / batchSize) * batchSize));
+        }
+        if (choose(item, true)) navigationRef.current = nextIndex;
+      } else {
+        // A collapsed picker has no uncommitted preview to restore. Each
+        // arrow commits its visible font, including on rapid key repeats.
+        if (props.onChange(item.value) !== false) {
+          navigationRef.current = nextIndex;
+          if (props.onPreviewCommit) props.onPreviewCommit();
+        }
       }
-      if (choose(item, true)) navigationRef.current = nextIndex;
     }
     function handleKeyDown(event) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         event.stopPropagation();
-        if (!pickerOpen) openPicker();
         navigate(event.key === 'ArrowDown' ? 1 : -1);
       } else if (pickerOpen && (event.key === 'Enter' || event.key === 'Escape')) {
         if (event.key === 'Enter' && event.target &&
@@ -1055,8 +1119,10 @@
         else commitPicker();
       }
     }
-    return h('div', { className: 'tomofont-visual-picker', onKeyDown: handleKeyDown },
-      h(Button, { className: 'tomofont-visual-picker-toggle', variant: 'secondary',
+    return h('div', { ref: pickerRootRef, className: 'tomofont-visual-picker', onKeyDown: handleKeyDown },
+      h(Button, { ref: toggleRef, className: 'tomofont-visual-picker-toggle', variant: 'secondary',
+        title: showJapaneseNames ? 'フォント選択後も一覧は開いたまま。閉じても↑↓キーで変更できます' :
+          'Choose fonts without closing the list; Up/Down also works after closing',
         'aria-label': (labels.fontFamily || 'Font Family') + ': ' + label,
         'aria-expanded': pickerOpen, 'aria-haspopup': 'listbox',
         onClick: function () {
@@ -1085,19 +1151,76 @@
                 onClick: function () { choose(item, false); } },
               isInstalled && h('span', { className: 'tomofont-picker-star', 'aria-hidden': 'true' }, '☆'),
               isSelected && h('span', { className: 'tomofont-picker-check', 'aria-hidden': 'true' }, '✓'),
-              h('span', { className: 'tomofont-picker-option-content' },
-                h('span', { className: 'tomofont-picker-option-name', style: faceStyle },
-                  isInstalled ? String(item.label).replace(/^☆\s*/, '') : item.label),
-                h('span', { className: 'tomofont-picker-option-sample', style: faceStyle,
-                  title: props.previewText || fontPreviewFallback },
-                  props.previewText || fontPreviewFallback)
-              )
+              h('span', { className: 'tomofont-picker-option-name', style: faceStyle },
+                isInstalled ? String(item.label).replace(/^☆\s*/, '') : item.label)
             );
           }),
           !matching.length && h('p', { className: 'tomofont-picker-empty' },
             showJapaneseNames ? '一致するフォントはありません。' : 'No matching fonts.')
         )
       )
+    );
+  }
+  // Preserve WordPress's original compact SelectControl UI for font weights.
+  // After selecting a value, keep keyboard focus on the select so Up/Down can
+  // continue stepping through the available weights with the list closed.
+  // This intentionally uses the browser's native menu instead of a tall
+  // inline list that would get clipped by the Gutenberg popover.
+  function FontWeightSelect(props) {
+    var rootRef = useRef(null);
+    var selectedRef = useRef(String(props.value || ''));
+    var lastValueRef = useRef(String(props.value || ''));
+    var focusAfterChangeRef = useRef(false);
+    var displayedValue = String(props.value || '');
+    if (lastValueRef.current !== displayedValue) {
+      lastValueRef.current = displayedValue;
+      selectedRef.current = displayedValue;
+    }
+    var options = Array.isArray(props.options) ? props.options : [];
+    function focusNativeSelect() {
+      var select = rootRef.current && rootRef.current.querySelector('select');
+      if (!select || !select.focus) return;
+      try { select.focus({ preventScroll: true }); }
+      catch (e) { select.focus(); }
+    }
+    // React/WordPress may replace the native control after formatting changes.
+    // Restore focus only for an actual weight selection, never on unrelated
+    // editor updates or when the user has already moved elsewhere.
+    useEffect(function () {
+      if (!focusAfterChangeRef.current) return;
+      focusAfterChangeRef.current = false;
+      focusNativeSelect();
+    }, [displayedValue]);
+    function setChoice(value) {
+      var next = String(value || '');
+      if (next === selectedRef.current) return true;
+      if (props.onChange(next) === false) return false;
+      selectedRef.current = next;
+      focusAfterChangeRef.current = true;
+      return true;
+    }
+    function onKeyDown(event) {
+      if (event.altKey || event.ctrlKey || event.metaKey ||
+          (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') ||
+          !event.target || event.target.tagName !== 'SELECT') return;
+      // Own the key step rather than depending on OS-native menu behavior,
+      // which can differ after React updates the selected option.
+      var current = selectedRef.current;
+      var index = options.findIndex(function (item) { return String(item.value) === current; });
+      var direction = event.key === 'ArrowDown' ? 1 : -1;
+      var nextIndex = index < 0 ? (direction > 0 ? 0 : options.length - 1) :
+        Math.max(0, Math.min(options.length - 1, index + direction));
+      var next = options[nextIndex];
+      if (!next || String(next.value) === current) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setChoice(next.value);
+    }
+    return h('div', { ref: rootRef, className: 'tomofont-weight-select', onKeyDown: onKeyDown },
+      h(SelectControl, {
+        label: props.label, value: props.value, options: options,
+        onChange: function (next) { setChoice(next); }
+      })
     );
   }
   function Edit(props) {
@@ -1182,7 +1305,7 @@
       setPopoverAnchor(null);
       setOpen(false);
     }
-    function toggle() {
+    function toggle(event) {
       if (open) {
         closePanel();
         return;
@@ -1198,12 +1321,15 @@
       setFamily(v.family); setSize(v.size); setWeight(v.weight);
       if (v.family) loadEditorFont(v.family, v.weight);
       var cached = lastKnownAnchor.current;
-      var anchor = blockPopoverAnchor(props.contentRef, liveAnchor) || (
-        cached && cached.text === selected.text &&
-        cached.start === selected.start && cached.end === selected.end ? cached.anchor : null
-      );
+      var anchor = toolbarPopoverAnchor(event) ||
+        blockPopoverAnchor(props.contentRef, liveAnchor) || (
+          cached && cached.text === selected.text &&
+          cached.start === selected.start && cached.end === selected.end ? cached.anchor : null
+        );
       setPopoverAnchor(anchor);
-      setPopoverPlacement(choosePopoverPlacement(anchor));
+      // The A toolbar button is the requested initial location; dragging
+      // remains independent of this placement.
+      setPopoverPlacement('bottom-start');
       setOpen(true);
     }
     // Treat this as a transient formatting tool, not a window the user has to
@@ -1305,7 +1431,7 @@
       }),
       open && h(Popover, {
         anchor: popoverAnchor, placement: popoverPlacement,
-        offset: 16, shift: true, resize: false,
+        offset: 8, shift: true, resize: false,
         onClose: closePanel, focusOnMount: false, className: 'tomofont-popover'
       }, h('div', { className: 'tomofont-panel' },
         h(DraggableTomofontHeading, { onClose: closePanel }),
@@ -1324,12 +1450,11 @@
           }, addedOnly ? '★' : '☆')
         ),
         h(FontFamilyPicker, { family: family, options: addedOnly ? addedOptions : allOptions,
-          addedOnly: addedOnly, previewText: selectedPreviewText(selectionRef.current),
+          addedOnly: addedOnly,
           onPreviewStart: startFontPreview, onPreviewCommit: commitFontPreview,
           onPreviewCancel: cancelFontPreview,
           onChange: function (v) {
-            var available = weightsFor(v);
-            var nextWeight = available && weight && available.indexOf(weight) === -1 ? available[0] : weight;
+            var nextWeight = nearestAvailableWeight(v, weight);
             if (!apply(v, size, nextWeight)) return false;
             setFamily(v); if (nextWeight !== weight) setWeight(nextWeight);
             return true;
@@ -1342,8 +1467,7 @@
             onChoose: function (f) {
               commitFontPreview();
               setFamily(f);
-              var allowed = weightsFor(f);
-              var nextWeight = allowed && weight && allowed.indexOf(weight) === -1 ? allowed[0] : weight;
+              var nextWeight = nearestAvailableWeight(f, weight);
               if (nextWeight !== weight) setWeight(nextWeight);
               apply(f, size, nextWeight);
             }
@@ -1354,10 +1478,16 @@
               commitFontPreview();
               if (apply(family, v, weight)) setSize(v);
             } }),
-          h(SelectControl, { label: labels.fontWeight || 'Font Weight', value: weight,
-            options: weightOptionsFor(family),
-            onChange: function (v) { commitFontPreview(); setWeight(v); apply(family, size, v); } })
+          h(FontWeightSelect, { label: labels.fontWeight || 'Font Weight', value: weight,
+            options: weightOptionsFor(family, weight),
+            onChange: function (v) {
+              commitFontPreview();
+              if (!apply(family, size, v)) return false;
+              setWeight(v);
+              return true;
+            } })
         ),
+        weightAvailabilityHint(family) && h('p', { className: 'tomofont-weight-note' }, weightAvailabilityHint(family)),
         window.TOMOFONT_PRO && typeof window.TOMOFONT_PRO.SavedDesigns === 'function' &&
           h(window.TOMOFONT_PRO.SavedDesigns, {
             currentFamily: family, currentSize: size, currentWeight: weight,
@@ -1655,7 +1785,7 @@
         if (open && (!currentlySelected || !field)) closePanel();
       }, [open, currentlySelected, field]);
       function currentBlockValue() { return wholeBlockRichText(latestHtml.current || ''); }
-      function openPanel() {
+      function openPanel(event) {
         if (open) { closePanel(); return; }
         if (!field || !hasText) return;
         latestHtml.current = richTextAttributeHTML(props.attributes[field]);
@@ -1672,8 +1802,8 @@
         previewBefore.current = null;
         setFamily(initial.family); setSize(initial.size); setWeight(initial.weight);
         if (initial.family) loadEditorFont(initial.family, initial.weight);
-        var position = anchorForSelectedBlock(props.clientId);
-        setAnchor(position); setPlacement(choosePopoverPlacement(position));
+        var position = toolbarPopoverAnchor(event) || anchorForSelectedBlock(props.clientId);
+        setAnchor(position); setPlacement('bottom-start');
         setOpen(true);
       }
       function replaceContent(next) {
@@ -1783,7 +1913,7 @@
           onClick: openPanel, isPressed: open
         }),
         open && h(Popover, {
-          anchor: anchor, placement: placement, offset: 16, shift: true, resize: false,
+          anchor: anchor, placement: placement, offset: 8, shift: true, resize: false,
           onClose: closePanel, focusOnMount: false, className: 'tomofont-popover'
         }, h('div', { className: 'tomofont-panel' },
           h(DraggableTomofontHeading, { onClose: closePanel }),
@@ -1800,11 +1930,11 @@
           ),
           h(FontFamilyPicker, {
             family: family, options: addedOnly ? addedOptions : allOptions,
-            addedOnly: addedOnly, previewText: selectedPreviewText(currentBlockValue()),
+            addedOnly: addedOnly,
             onPreviewStart: beginPreview, onPreviewCommit: commitPreview, onPreviewCancel: cancelPreview,
             onChange: function (v) {
               var available = weightsFor(v);
-              var nextWeight = available && weight && available.indexOf(weight) === -1 ? available[0] : weight;
+              var nextWeight = nearestAvailableWeight(v, weight);
               if (!applyToBlock(v, size, nextWeight)) return false;
               setFamily(v); if (nextWeight !== weight) setWeight(nextWeight);
               return true;
@@ -1817,8 +1947,7 @@
               onInstalled: function (font) { window.TOMOFONT_BRIDGE.registerInstalledFont(font); },
               onChoose: function (f) {
                 commitPreview();
-                var allowed = weightsFor(f);
-                var nextWeight = allowed && weight && allowed.indexOf(weight) === -1 ? allowed[0] : weight;
+                var nextWeight = nearestAvailableWeight(f, weight);
                 if (applyToBlock(f, size, nextWeight)) {
                   setFamily(f); if (nextWeight !== weight) setWeight(nextWeight);
                 }
@@ -1828,10 +1957,16 @@
             h(FontSizeControl, { label: labels.fontSize || 'Font Size (px)', value: size,
               onChange: function (v) { commitPreview(); if (applyToBlock(family, v, weight)) setSize(v); }
             }),
-            h(SelectControl, { label: labels.fontWeight || 'Font Weight', value: weight, options: weightOptionsFor(family),
-              onChange: function (v) { commitPreview(); if (applyToBlock(family, size, v)) setWeight(v); }
+            h(FontWeightSelect, { label: labels.fontWeight || 'Font Weight', value: weight, options: weightOptionsFor(family, weight),
+              onChange: function (v) {
+                commitPreview();
+                if (!applyToBlock(family, size, v)) return false;
+                setWeight(v);
+                return true;
+              }
             })
           ),
+          weightAvailabilityHint(family) && h('p', { className: 'tomofont-weight-note' }, weightAvailabilityHint(family)),
           window.TOMOFONT_PRO && typeof window.TOMOFONT_PRO.SavedDesigns === 'function' &&
             h(window.TOMOFONT_PRO.SavedDesigns, {
               currentFamily: family, currentSize: size, currentWeight: weight,

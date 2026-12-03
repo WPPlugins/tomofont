@@ -4,7 +4,7 @@ Tags: typography, fonts, block-editor, rich-text, google-fonts
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 1.2.27
+Stable tag: 1.2.28
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,9 +20,9 @@ TOMOFONT FREE brings **font family, size (8-200px), and weight controls** to sel
 
 * **Style a word, a phrase, or a whole block.** Highlight text to change only that selection. Or open TOMOFONT with no text highlighted to format a paragraph, heading, list item, or button block. After changing the whole block, you can still give individual words their own styles.
 * **Explore 184 font presets.** Browse 129 Latin and 55 Japanese-facing font presets, plus common system font names. TOMOFONT does not bundle font binaries.
-* **See changes live.** Search and scroll through the font list, and preview fonts on the text you selected. Use Up/Down to try different families, Enter to accept, or Esc to cancel a pending preview.
+* **See changes live.** Search and scroll through a compact font list displaying each family name in its own typeface, while previewing changes on the text you selected. Choose a font without closing the list, then use Up/Down to browse more fonts live. Enter accepts a preview, Esc cancels a pending preview, and the list only closes when you close it. Up/Down still switches families after you close the list while the font field has focus.
 * **Use the WordPress Font Library.** Fonts added through Appearance > Fonts, when available, appear after reloading the editor. A star filter lets you focus on fonts added to WordPress.
-* **Adjust size and weight.** Enter font sizes from 8 to 200px and choose available font weights.
+* **Adjust size and weight.** Enter font sizes from 8 to 200px. For fonts with verified weight metadata, choose only their supported weights; fonts without reliable metadata keep the standard weight choices. The compact weight selector supports continued Up/Down changes after selecting a weight while focused.
 * **Restore or remove TOMOFONT formatting.** Restore the original font family of selected text while retaining its size and weight, or clear TOMOFONT inline formatting. For whole-block changes, restore the previous typography and TOMOFONT per-word settings captured when the panel opened, subject to the restore conditions.
 * **Preserve other inline styles.** Font changes are designed to keep unrelated formatting such as bold, italic, and links. Continued typing can inherit existing TOMOFONT styling where supported.
 * **Move the panel when needed.** Drag the TOMOFONT panel by its heading to keep the text you are editing in view.
@@ -33,7 +33,7 @@ TOMOFONT FREE brings **font family, size (8-200px), and weight controls** to sel
 1. Open a post or page in the WordPress block editor.
 2. Highlight a word or phrase, or select a supported block without highlighting characters.
 3. Click the TOMOFONT A control in the block toolbar.
-4. Choose a font family, size, or weight. Use the font list to preview before confirming.
+4. Choose a font family, size, or weight. Browse the compact font list and preview changes on your text before confirming.
 
 For selected text, TOMOFONT saves its inline typography in standard rich-text HTML. Whole-block typography is saved as block attributes and applied when the content renders, so newly added text can inherit the block's settings. TOMOFONT FREE supports the WordPress block editor; it does not support the Classic Editor.
 
@@ -73,7 +73,7 @@ No. The 184 presets are font family choices, not bundled font files. Google Font
 
 = How do I preview a font without keeping the change? =
 
-Expand the font list and use Up/Down to compare fonts. Press Enter to confirm a preview, or Esc to cancel a pending preview.
+Expand the font list, click any font, and continue comparing with Up/Down without reopening the list: choosing a font does not automatically collapse it. Close the list with its toggle when you are ready. Up/Down continues to switch fonts after closing as long as the font field has keyboard focus. Enter commits a preview; Esc cancels an uncommitted preview.
 
 = Can I restore the original formatting? =
 
@@ -100,6 +100,16 @@ No. TOMOFONT FREE is built for the WordPress block editor.
 No. TOMOFONT FREE works independently, without an account or license key. PRO is an optional, separately distributed add-on.
 
 == Changelog ==
+
+= 1.2.28 =
+* Beta 8: Audit cleanup: remove unused preview locale data and redundant list wrappers; reduce offscreen font preloading after the font list was compacted. Preserve format application, editor preview, keyboard controls, and panel positioning.
+* Beta 7: Remove repeated preview text beneath font names to fit more families into the scrollable picker. Keep live editor previews, keyboard navigation, weight selection, and draggable panel.
+* Beta 4: Added a lightweight, metadata-based weight selector for verified Google Fonts and WordPress Font Library families. Unknown fonts keep all standard choices; switching families preserves the current weight when available and otherwise selects the nearest known supported weight.
+* Beta 3: The selected font is the only blue-highlighted row; hovered/focused choices use a neutral gray highlight.
+
+* Open the draggable TOMOFONT panel directly below its toolbar A button in both selection and whole-block modes.
+* Keep the family list open when a font is selected. The user can manually close the list, then continue switching font families with Up/Down without reopening it.
+
 
 = 1.2.27 =
 * Initial public release of TOMOFONT FREE for the WordPress block editor.
